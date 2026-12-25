@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>轴承监测终端</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app">
+
+  <header class="bar">
+    <div class="brand">
+      <span class="logo"></span>
+      <div>
+        <div class="title">轴承监测终端</div>
+        <div class="sub" id="subInfo">六通道采集 · 等待数据</div>
+      </div>
+    </div>
+
+    <div class="status">
+      <span id="lamp" class="lamp idle"></span>
+      <div class="status-box">
+        <div id="statusText" class="status-text">自检中</div>
+        <div id="statusHint" class="status-hint">正在自检，请稍候</div>
+      </div>
+    </div>
+
+    <div class="clock" id="clock">--:--:--</div>
+  </header>
+
+  <section class="wave-panel">
+    <div class="panel-head">
+      <span>加速度波形</span>
+      <span class="legend">
+        <i style="background:#4c9aff"></i>X
+        <i style="background:#22c55e"></i>Y
+        <i style="background:#f59e0b"></i>Z
+        <em id="accScale">—</em>
+      </span>
+    </div>
+    <canvas id="waveAcc"></canvas>
+  </section>
+
+  <section class="wave-panel">
+    <div class="panel-head">
+      <span>电涡流位移波形（相对变化）</span>
+      <span class="legend">
+        <i style="background:#a78bfa"></i>涡流 1
+        <i style="background:#f472b6"></i>涡流 2
+        <em id="dispScale">—</em>
+      </span>
+    </div>
+    <canvas id="waveDisp"></canvas>
+  </section>
+
+  <section class="bottom">
+    <div class="metrics">
+      <div class="metric">
+        <div class="k">RMS-X</div>
+        <div class="v"><span id="mRmsX">0.000</span><i>mV</i></div>
+      </div>
+      <div class="metric">
+        <div class="k">RMS-Y</div>
+        <div class="v"><span id="mRmsY">0.000</span><i>mV</i></div>
+      </div>
+      <div class="metric">
+        <div class="k">RMS-Z</div>
+        <div class="v"><span id="mRmsZ">0.000</span><i>mV</i></div>
+      </div>
+      <div class="metric">
+        <div class="k">转速</div>
+        <div class="v"><span id="mRpm">0</span><i>rpm</i></div>
+      </div>
+      <div class="metric">
+        <div class="k">涡流 1</div>
+        <div class="v"><span id="mEddy1">0.000</span><i>V</i></div>
+      </div>
+      <div class="metric">
+        <div class="k">涡流 2</div>
+        <div class="v"><span id="mEddy2">0.000</span><i>V</i></div>
+      </div>
+    </div>
+
+    <div class="record">
+      <button id="btnStart" class="btn">开始录制</button>
+      <button id="btnStop" class="btn ghost" disabled>停止录制</button>
+      <span class="rec-state" id="recState">未录制</span>
+    </div>
+
+    <div class="records">
+      <div class="panel-head"><span>录制记录</span></div>
+      <ul id="recList"><li class="empty">暂无记录</li></ul>
+    </div>
+  </section>
+
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
