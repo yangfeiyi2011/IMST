@@ -83,13 +83,20 @@
     </div>
 
     <div class="record">
-      <button id="btnStart" class="btn">开始录制</button>
-      <button id="btnStop" class="btn ghost" disabled>停止录制</button>
-      <span class="rec-state" id="recState">未录制</span>
+      <div class="btn-row">
+        <button id="btnStart" class="btn">启动监测</button>
+        <button id="btnStop" class="btn ghost" disabled>停止监测</button>
+      </div>
+      <span class="rec-state" id="recState">待启动</span>
+      <div class="btn-row">
+        <button id="btnRecStart" class="btn ghost">录制波形</button>
+        <button id="btnRecStop" class="btn ghost" disabled>保存波形</button>
+      </div>
+      <span class="rec-state" id="waveRecState">未录制</span>
     </div>
 
     <div class="records">
-      <div class="panel-head"><span>录制记录</span></div>
+      <div class="panel-head"><span>记录文件</span></div>
       <ul id="recList"><li class="empty">暂无记录</li></ul>
     </div>
   </section>

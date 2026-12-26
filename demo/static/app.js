@@ -28,7 +28,13 @@ const el = {
   btnStop: document.getElementById("btnStop"),
   recState: document.getElementById("recState"),
   recList: document.getElementById("recList"),
+  btnRecStart: document.getElementById("btnRecStart"),
+  btnRecStop: document.getElementById("btnRecStop"),
+  waveRecState: document.getElementById("waveRecState"),
 };
+
+let lastRecMsg = "";      // 最近一次保存原始波形的提示
+let wasRecording = false; // 用于检测录制结束，好刷新文件列表
 
 const accCanvas = document.getElementById("waveAcc");
 const dispCanvas = document.getElementById("waveDisp");
@@ -130,7 +136,7 @@ function drawAll() {
 
 // ---------- 状态 ----------
 function updateStatus(d) {
-  el.lamp.className = "lamp " + (d.state || "idle");
+  el.lamp.className = "lamp " + (d.state || "off");
   el.statusText.textContent = d.status || "—";
   el.statusHint.textContent = d.hint || "";
 
@@ -145,6 +151,30 @@ function updateStatus(d) {
   if (d.item) {
     el.subInfo.textContent = `六通道采集 · 样本 ${d.item.index}/${d.item.total} · ${d.item.name}`;
   }
+
+  // 会话状态：启动键只在待启动/监测不可用时可用，停止键只在进行中可用
+  const s = d.session || {};
+  const st = s.state || "wait";
+  el.btnStart.disabled = !(st === "wait" || st === "unavail");
+  el.btnStop.disabled = !(st === "check" || st === "run" || st === "unavail");
+
+  // 原始波形录制：只有会话在采集数据时才允许开始
+  const canRec = st === "check" || st === "run";
+  el.btnRecStart.disabled = !canRec || !!d.recording;
+  el.btnRecStop.disabled = !d.recording;
+  el.waveRecState.textContent = d.recording ? "录制中…" : (lastRecMsg || "未录制");
+
+  if (st === "run") {
+    el.recState.textContent = `监测中 · 已记 ${s.rows || 0} 条`;
+  } else if (st === "check") {
+    el.recState.textContent = "自检中…";
+  } else if (st === "unavail") {
+    el.recState.textContent = "监测不可用";
+  } else if (s.last_saved) {
+    el.recState.textContent = `已保存 ${s.last_saved.name}`;
+  } else {
+    el.recState.textContent = "待启动";
+  }
 }
 
 // ---------- 轮询 ----------
@@ -152,6 +182,10 @@ async function poll() {
   try {
     const res = await fetch(`/api/state?since=${S.t}`);
     const d = await res.json();
+    // 重新启动后时间轴会回到 0，待启动时也没有新数据，两种情况都清空波形
+    if (d.t < S.t || (d.session && d.session.state === "wait")) {
+      S.pts = [];
+    }
     S.t = d.t;
     if (d.samples && d.samples.length) {
       for (const s of d.samples) S.pts.push(s);
@@ -160,6 +194,9 @@ async function poll() {
     }
     updateStatus(d);
     drawAll();
+    // 录制结束（手动停止或随会话停止自动保存）后刷新文件列表
+    if (wasRecording && !d.recording) refreshRecords();
+    wasRecording = !!d.recording;
   } catch (e) {
     /* 单次失败忽略，下次继续 */
   }
@@ -178,20 +215,25 @@ async function refreshRecords() {
     .join("");
 }
 
+// 页面上这两个按钮是物理启动键/停止键的替身，走的是同一套状态机
 el.btnStart.addEventListener("click", async () => {
-  const r = await (await fetch("/api/record/start", { method: "POST" })).json();
-  if (r.ok) {
-    el.btnStart.disabled = true;
-    el.btnStop.disabled = false;
-    el.recState.textContent = "录制中…";
-  }
+  await fetch("/api/press/start", { method: "POST" });
 });
 
 el.btnStop.addEventListener("click", async () => {
+  const r = await (await fetch("/api/press/stop", { method: "POST" })).json();
+  if (r.saved || r.wave) refreshRecords();
+  if (r.wave) lastRecMsg = `已存 ${r.wave.name}`;
+});
+
+// 原始波形录制：独立于会话启停，想录就录，随会话停止自动保存
+el.btnRecStart.addEventListener("click", async () => {
+  await fetch("/api/record/start", { method: "POST" });
+});
+
+el.btnRecStop.addEventListener("click", async () => {
   const r = await (await fetch("/api/record/stop", { method: "POST" })).json();
-  el.btnStart.disabled = false;
-  el.btnStop.disabled = true;
-  el.recState.textContent = r.ok ? `已保存 ${r.record.points} 点` : "未录制";
+  lastRecMsg = r.ok ? `已存 ${r.record.points} 点` : "录制太短，未保存";
   refreshRecords();
 });
 

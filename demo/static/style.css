@@ -130,9 +130,12 @@ canvas { flex: 1; width: 100%; min-height: 0; display: block; }
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 14px;
-  display: flex; flex-direction: column; gap: 9px;
+  padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 7px;
+  justify-content: center;
 }
+.btn-row { display: flex; gap: 6px; }
+.btn-row .btn { flex: 1; padding: 8px 4px; font-size: 12px; }
 .btn {
   padding: 9px 14px; border-radius: 8px; border: 1px solid transparent;
   background: #2f5d8a; color: #fff; font-size: 13px; font-weight: 500;
